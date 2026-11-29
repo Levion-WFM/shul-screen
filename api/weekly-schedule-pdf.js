@@ -86,16 +86,32 @@ function drawDots(page, x1, x2, y) {
     }
 }
 
+// Friday afternoon clock ("3:13", "4:13 PM") → minutes after noon, for ordering.
+// Bare times are afternoon; returns null when it doesn't parse.
+function fridayMinutes(s) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '').trim());
+    return m ? (parseInt(m[1], 10) % 12) * 60 + parseInt(m[2], 10) : null;
+}
+
 function buildRows(z) {
     const minchaA = z.minchaErevShabbosA || null;
     const minchaB = z.minchaErevShabbos || null;
-    const fridayRows = [
-        { label: 'הדלקת נרות', time: z.candles },
+    // Plag HaMincha intentionally left off the poster (still on the kiosk).
+    const minchaRows = [
         minchaA ? { label: 'מנחה א׳', time: minchaA } : null,
-        // Plag HaMincha intentionally left off the poster (still on the kiosk).
         minchaA
             ? { label: 'מנחה ב׳', time: minchaB || '—' }
             : { label: 'מנחה', time: minchaB || '—' },
+    ].filter(Boolean);
+    const candleRow = { label: 'הדלקת נרות', time: z.candles };
+    // Early Friday Mincha (before candle lighting, e.g. Chanukah 3:13 vs candles
+    // 4:13): list Mincha above candle lighting, in bold, so nobody misses it.
+    const candleMin = fridayMinutes(z.candles);
+    const firstMinchaMin = fridayMinutes(minchaA || minchaB);
+    const earlyMincha = candleMin != null && firstMinchaMin != null && firstMinchaMin < candleMin;
+    if (earlyMincha) minchaRows.forEach(r => { r.bold = true; });
+    const fridayRows = [
+        ...(earlyMincha ? [...minchaRows, candleRow] : [candleRow, ...minchaRows]),
         { label: 'שקיעה', time: z.shkiaFriday || z.shkia },
         // Friday night Seder Limud (winter only, toggle-gated in api/weekly-schedule),
         // set off from shkiya by a small break.
@@ -128,19 +144,22 @@ function buildRows(z) {
 
 function drawRow(page, fonts, row, y, metrics) {
     const time = clockText(row.time) || '—';
+    // row.bold (early Friday Mincha) draws label and time in the bold title font.
+    const labelFont = row.bold ? fonts.bold : fonts.body;
+    const timeFont = row.bold ? fonts.bold : fonts.time;
     const labelVisual = visualRtl(row.label);
-    const labelWidth = textWidth(fonts.body, labelVisual, metrics.rowSize);
+    const labelWidth = textWidth(labelFont, labelVisual, metrics.rowSize);
     const labelLeft = metrics.rowRight - labelWidth;
 
     // Shrink a long time (e.g. MGA/GRA "9:22/10:03") so it can't run into its label.
     const maxTimeWidth = labelLeft - 18 - metrics.rowLeft;
     let timeSize = metrics.rowSize;
-    while (timeSize > 14 && textWidth(fonts.time, time, timeSize) > maxTimeWidth) timeSize -= 1;
-    const timeWidth = textWidth(fonts.time, time, timeSize);
-    drawTextLayer(page, time, metrics.rowLeft, y, timeSize, fonts.time);
+    while (timeSize > 14 && textWidth(timeFont, time, timeSize) > maxTimeWidth) timeSize -= 1;
+    const timeWidth = textWidth(timeFont, time, timeSize);
+    drawTextLayer(page, time, metrics.rowLeft, y, timeSize, timeFont);
 
     drawDots(page, metrics.rowLeft + timeWidth + 12, labelLeft - 14, y + metrics.rowSize * 0.20);
-    drawTextLayer(page, labelVisual, labelLeft, y, metrics.rowSize, fonts.body);
+    drawTextLayer(page, labelVisual, labelLeft, y, metrics.rowSize, labelFont);
 }
 
 async function renderSchedulePdf(payload) {
@@ -198,7 +217,7 @@ async function renderSchedulePdf(payload) {
     const slack = Math.max(0, (topY - bottomY) - blockHeight);
 
     let y = topY - slack / 2;
-    const fonts = { body: bodyFont, time: timeFont };
+    const fonts = { body: bodyFont, time: timeFont, bold: titleFont };
     groups.forEach((rows, groupIndex) => {
         rows.forEach(row => {
             if (row.smallGap) y -= smallGap;
