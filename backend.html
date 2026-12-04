@@ -1107,6 +1107,8 @@ function copyZmanimAsText() {
     // doesn't read "פרשת Emor".
     var hasHebrew = /[֐-׿]/.test(parshaName);
     var parsha = parshaName ? (hasHebrew ? 'פרשת ' + parshaName : parshaName) : '';
+    // Special Shabbos name (מברכים, חנוכה, שקלים…) after a dash, same as the TV and poster.
+    if (parsha && zRemote.shabbosSpecial) parsha += ' - ' + zRemote.shabbosSpecial;
 
     // Shkia: gabbai input wins, then daily_zmanim sunset (Friday/Shabbos).
     var shkiaFriday = shkiaFridayInput || zRemote.shkiaFriday || null;

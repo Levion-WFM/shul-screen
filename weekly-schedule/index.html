@@ -112,7 +112,8 @@
     if (!z) return '';
     const lines = [];
     lines.push("Beis Medrash D'Jackson 21");
-    if (parsha) lines.push(parsha);
+    // Special Shabbos name (מברכים, חנוכה, שקלים…) after a dash, same as the poster.
+    if (parsha) lines.push(parsha + (z.shabbosSpecial ? ' - ' + z.shabbosSpecial : ''));
     lines.push('');
     const minchaLines = [];
     if (z.minchaErevShabbosA) minchaLines.push('Mincha 1 - ' + z.minchaErevShabbosA);
