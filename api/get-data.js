@@ -239,6 +239,16 @@ module.exports = async function handler(req, res) {
             data.dedications = dedRows.map(function (r) { return r.label; });
         } catch (e) { console.error('campaign_dedications error:', e.message); }
 
+        // ── One-time switch to ותן טל ומטר (5787) ──
+        // From Motzaei Shabbos Vayeshev, 5 Dec 2026, shkia 4:31 PM + 50 min = 5:21 PM
+        // New York (22:21 UTC), the bottom-left line shows both. Only replaces the
+        // exact old text, so a gabbai edit always wins; backend.html loads from this
+        // endpoint, so the next admin save after the switch makes it permanent.
+        if (data.infoBar && String(data.infoBar.hebrew || '').trim() === 'משיב הרוח ומוריד הגשם'
+            && Date.now() >= Date.UTC(2026, 11, 5, 22, 21)) {
+            data.infoBar.hebrew = 'משיב הרוח ומוריד הגשם • ותן טל ומטר לברכה';
+        }
+
         res.json(data);
     } catch (err) {
         console.error('get-data error:', err);
