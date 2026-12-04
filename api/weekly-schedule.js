@@ -107,7 +107,7 @@ module.exports = async function handler(req, res) {
                 SELECT shabbos_date, parsha, candle_lighting, mincha_a, mincha_erev_shabbos,
                        plag_hamincha, shacharit, mincha_shabbos, maariv,
                        shkia_friday, shkia_shabbos, sof_zman_krias_shema,
-                       halacha_shiur, pirkei_avos
+                       halacha_shiur, pirkei_avos, kabbalas_shabbos
                 FROM shabbos_zmanim
                 WHERE shabbos_date = ${shabbosStr}::date
                 LIMIT 1
@@ -119,7 +119,7 @@ module.exports = async function handler(req, res) {
                     SELECT shabbos_date, parsha, candle_lighting, mincha_a, mincha_erev_shabbos,
                            plag_hamincha, shacharit, mincha_shabbos, maariv,
                            shkia_friday, shkia_shabbos, sof_zman_krias_shema,
-                           halacha_shiur, pirkei_avos
+                           halacha_shiur, pirkei_avos, kabbalas_shabbos
                     FROM shabbos_zmanim
                     WHERE shabbos_date >= ${shabbosStr}::date
                     ORDER BY shabbos_date ASC
@@ -320,6 +320,8 @@ module.exports = async function handler(req, res) {
                 candles,
                 minchaErevShabbosA: clockNoAmPm(pick(shabbosRow && shabbosRow.mincha_a)),
                 minchaErevShabbos: pick(shabbosRow && shabbosRow.mincha_erev_shabbos),
+                // Separate Kabbalas Shabbos time (only weeks the gabbai sets one).
+                kabbalasShabbos: clockNoAmPm(pick(shabbosRow && shabbosRow.kabbalas_shabbos)),
                 shacharis: pick(shabbosRow && shabbosRow.shacharit),
                 minchaShabbos: pick(shabbosRow && shabbosRow.mincha_shabbos),
                 maariv: pick(shabbosRow && shabbosRow.maariv),

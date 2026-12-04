@@ -105,13 +105,15 @@ function buildRows(z) {
     ].filter(Boolean);
     const candleRow = { label: 'הדלקת נרות', time: z.candles };
     // Early Friday Mincha (before candle lighting, e.g. Chanukah 3:13 vs candles
-    // 4:13): list Mincha above candle lighting, in bold, so nobody misses it.
+    // 4:13): list Mincha above candle lighting, bold and underlined, so nobody misses it.
     const candleMin = fridayMinutes(z.candles);
     const firstMinchaMin = fridayMinutes(minchaA || minchaB);
     const earlyMincha = candleMin != null && firstMinchaMin != null && firstMinchaMin < candleMin;
-    if (earlyMincha) minchaRows.forEach(r => { r.bold = true; });
+    if (earlyMincha) minchaRows.forEach(r => { r.bold = true; r.underline = true; });
     const fridayRows = [
         ...(earlyMincha ? [...minchaRows, candleRow] : [candleRow, ...minchaRows]),
+        // Separate Kabbalas Shabbos time — only weeks the gabbai sets one.
+        z.kabbalasShabbos ? { label: 'קבלת שבת', time: z.kabbalasShabbos } : null,
         { label: 'שקיעה', time: z.shkiaFriday || z.shkia },
         // Friday night Seder Limud (winter only, toggle-gated in api/weekly-schedule),
         // set off from shkiya by a small break.
@@ -160,6 +162,14 @@ function drawRow(page, fonts, row, y, metrics) {
 
     drawDots(page, metrics.rowLeft + timeWidth + 12, labelLeft - 14, y + metrics.rowSize * 0.20);
     drawTextLayer(page, labelVisual, labelLeft, y, metrics.rowSize, labelFont);
+
+    // row.underline (early Friday Mincha): a rule under the time and under the label.
+    if (row.underline) {
+        const uy = y - metrics.rowSize * 0.14;
+        const thickness = Math.max(1.2, metrics.rowSize * 0.06);
+        page.drawLine({ start: { x: metrics.rowLeft, y: uy }, end: { x: metrics.rowLeft + timeWidth, y: uy }, thickness, color: INK });
+        page.drawLine({ start: { x: labelLeft, y: uy }, end: { x: labelLeft + labelWidth, y: uy }, thickness, color: INK });
+    }
 }
 
 async function renderSchedulePdf(payload) {

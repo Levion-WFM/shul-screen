@@ -1142,13 +1142,32 @@ function copyZmanimAsText() {
     lines.push("Beis Medrash D'Jackson 21");
     if (parsha) lines.push(parsha);
     lines.push('');
-    if (candle) lines.push('Hadlakas Neiros: ' + candle);
-    lines.push('');
-    if (minchaFridayA) lines.push('Mincha 1: ' + minchaFridayA);
+    var minchaLines = [];
+    if (minchaFridayA) minchaLines.push('Mincha 1: ' + minchaFridayA);
     if (minchaFriday) {
         var fridayMinchaLabel = minchaFridayA ? 'Mincha 2' : 'Mincha';
-        lines.push(fridayMinchaLabel + ': ' + minchaFriday);
+        minchaLines.push(fridayMinchaLabel + ': ' + minchaFriday);
     }
+    // Early Friday Mincha (before candle lighting, e.g. Chanukah 3:13 vs candles
+    // 4:13): Mincha goes first, above Hadlakas Neiros, same as the TV and poster.
+    function fridayMin(s) {
+        var m = /^(\d{1,2}):(\d{2})/.exec(String(s || '').trim());
+        return m ? (parseInt(m[1], 10) % 12) * 60 + parseInt(m[2], 10) : null;
+    }
+    var candleMinute = fridayMin(candle);
+    var minchaMinute = fridayMin(minchaFridayA || minchaFriday);
+    var earlyMincha = candleMinute != null && minchaMinute != null && minchaMinute < candleMinute;
+    // Separate Kabbalas Shabbos time — only weeks the gabbai sets one.
+    var kabbalasShabbos = zRemote.kabbalasShabbos || null;
+    if (earlyMincha) {
+        minchaLines.forEach(function (l) { lines.push(l); });
+        if (candle) lines.push('Hadlakas Neiros: ' + candle);
+    } else {
+        if (candle) lines.push('Hadlakas Neiros: ' + candle);
+        lines.push('');
+        minchaLines.forEach(function (l) { lines.push(l); });
+    }
+    if (kabbalasShabbos) lines.push('Kabbalas Shabbos: ' + kabbalasShabbos);
     if (shkiaFriday) lines.push('Shkiya: ' + shkiaFriday);
     // Friday night Seder Limud — winter-only auto time from the API (null in summer).
     var sederTime = zRemote.fridaySederAuto || null;

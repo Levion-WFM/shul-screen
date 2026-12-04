@@ -114,10 +114,21 @@
     lines.push("Beis Medrash D'Jackson 21");
     if (parsha) lines.push(parsha);
     lines.push('');
-    if (z.candles) lines.push('(Hadlakas Neiros - ' + z.candles + ')');
-    lines.push('');
-    if (z.minchaErevShabbosA) lines.push('Mincha 1 - ' + z.minchaErevShabbosA);
-    if (z.minchaErevShabbos) lines.push((z.minchaErevShabbosA ? 'Mincha 2' : 'Mincha') + ' - ' + z.minchaErevShabbos);
+    const minchaLines = [];
+    if (z.minchaErevShabbosA) minchaLines.push('Mincha 1 - ' + z.minchaErevShabbosA);
+    if (z.minchaErevShabbos) minchaLines.push((z.minchaErevShabbosA ? 'Mincha 2' : 'Mincha') + ' - ' + z.minchaErevShabbos);
+    // Early Friday Mincha (before candle lighting): Mincha first, like the poster.
+    const fridayMin = s => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '').trim()); return m ? (parseInt(m[1], 10) % 12) * 60 + parseInt(m[2], 10) : null; };
+    const cMin = fridayMin(z.candles), mMin = fridayMin(z.minchaErevShabbosA || z.minchaErevShabbos);
+    if (cMin != null && mMin != null && mMin < cMin) {
+      lines.push(...minchaLines);
+      if (z.candles) lines.push('(Hadlakas Neiros - ' + z.candles + ')');
+    } else {
+      if (z.candles) lines.push('(Hadlakas Neiros - ' + z.candles + ')');
+      lines.push('');
+      lines.push(...minchaLines);
+    }
+    if (z.kabbalasShabbos) lines.push('Kabbalas Shabbos - ' + z.kabbalasShabbos);
     if (z.shkiaFriday) lines.push('Shkiya - ' + z.shkiaFriday);
     if (z.fridaySederTime) lines.push('Seder Limud - ' + z.fridaySederTime);
     lines.push('');

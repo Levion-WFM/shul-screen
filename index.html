@@ -292,6 +292,11 @@
 <span id="z-mincha-friday-label" class="text-lg font-bold text-secondary truncate" dir="rtl">מנחה וקבלת שבת</span>
 <span id="z-mincha-friday" class="text-primary font-headline font-bold text-4xl text-3d-light shrink-0">—</span>
 </div>
+<!-- Separate Kabbalas Shabbos — only weeks the gabbai sets one (shabbos_zmanim.kabbalas_shabbos). -->
+<div class="flex justify-between items-baseline gap-2 min-w-0 hidden" id="z-kabbalas-wrap">
+<span class="text-lg font-bold text-secondary truncate" dir="rtl">קבלת שבת</span>
+<span id="z-kabbalas" class="text-primary font-headline font-bold text-4xl text-3d-light shrink-0">—</span>
+</div>
 <!-- Friday night Seder Limud — candles + 2½ hrs, winter only (computed in get-data).
      Same weight as plag: a learning time, not a davening time. -->
 <div class="flex justify-between items-baseline gap-2 min-w-0 hidden" id="z-seder-limud-wrap">
@@ -554,9 +559,44 @@ async function loadScreenData() {
                 if (minchaFridayLabelEl) minchaFridayLabelEl.textContent = 'מנחה א / מנחה ב';
             } else {
                 minchaFridayEl.textContent = z.minchaFriday || '—';
-                if (minchaFridayLabelEl) minchaFridayLabelEl.textContent = 'מנחה וקבלת שבת';
+                // With a separate Kabbalas Shabbos row, Mincha is just "מנחה".
+                if (minchaFridayLabelEl) minchaFridayLabelEl.textContent = z.kabbalasShabbos ? 'מנחה' : 'מנחה וקבלת שבת';
             }
         }
+        // Early Friday Mincha (before candle lighting, e.g. Chanukah 3:13 vs candles
+        // 4:13): move the Mincha row above candle lighting, extra bold + underlined.
+        // Separate Kabbalas Shabbos row follows candles (early) or Mincha (normal).
+        (function () {
+            var slots = document.getElementById('shabbatZmanimSlots');
+            var candleRow = document.getElementById('z-candle-lighting');
+            var minchaRow = minchaFridayEl && minchaFridayEl.parentElement;
+            var shkiaFriRow = document.getElementById('z-shkia-friday-wrap');
+            var kabWrap = document.getElementById('z-kabbalas-wrap');
+            var kabEl = document.getElementById('z-kabbalas');
+            if (!slots || !candleRow || !minchaRow || !shkiaFriRow) return;
+            candleRow = candleRow.parentElement;
+            function fridayMin(s) {
+                var m = /^(\d{1,2}):(\d{2})/.exec(String(s || '').trim());
+                return m ? (parseInt(m[1], 10) % 12) * 60 + parseInt(m[2], 10) : null;
+            }
+            var cMin = fridayMin(z.candleLighting);
+            var mMin = fridayMin(z.minchaFridayA || z.minchaFriday);
+            var early = cMin != null && mMin != null && mMin < cMin;
+            if (early) slots.insertBefore(minchaRow, candleRow);
+            else slots.insertBefore(minchaRow, shkiaFriRow.nextSibling);
+            [minchaRow.children[0], minchaFridayEl].forEach(function (el) {
+                if (!el) return;
+                el.style.textDecoration = early ? 'underline' : '';
+                el.style.textUnderlineOffset = early ? '0.15em' : '';
+                el.style.textDecorationThickness = early ? '3px' : '';
+                el.style.fontWeight = early ? '900' : '';
+            });
+            if (kabWrap && kabEl) {
+                kabEl.textContent = z.kabbalasShabbos || '—';
+                kabWrap.classList.toggle('hidden', !z.kabbalasShabbos);
+                slots.insertBefore(kabWrap, (early ? candleRow : minchaRow).nextSibling);
+            }
+        })();
         // Friday night Seder Limud — get-data only sends a time in winter (EST weeks);
         // the toggle defaults on (get-data resolves it to a boolean).
         var sederWrap = document.getElementById('z-seder-limud-wrap');

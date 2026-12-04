@@ -35,6 +35,7 @@ module.exports = async function handler(req, res) {
         var daysUntilShabbos = dayOfWeek === 6 ? 0 : ((6 - dayOfWeek + 7) % 7);
         var shabbosStr = ymdFmt.format(new Date(now.getTime() + daysUntilShabbos * 86400000));
 
+        if (data.zmanim) data.zmanim.kabbalasShabbos = null;
         try {
             var zmanimRows = await sql`SELECT * FROM shabbos_zmanim WHERE shabbos_date = ${shabbosStr} LIMIT 1`;
             if (zmanimRows.length === 0) {
@@ -57,6 +58,9 @@ module.exports = async function handler(req, res) {
                 if (z.shacharit) data.zmanim.shacharit = z.shacharit;
                 if (z.mincha_shabbos) data.zmanim.minchaSaturday = z.mincha_shabbos;
                 if (z.maariv) data.zmanim.havdalah = z.maariv;
+                // Separate Kabbalas Shabbos time — only weeks the gabbai sets one.
+                // Always taken from the row (blank → null) so it can't stick.
+                data.zmanim.kabbalasShabbos = z.kabbalas_shabbos || null;
             }
         } catch (e) { console.error('shabbos_zmanim error:', e.message); }
 
